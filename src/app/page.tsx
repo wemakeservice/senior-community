@@ -1,65 +1,63 @@
-import Image from "next/image";
+import PostCard from "@/components/features/PostCard";
+import Link from "next/link";
+import { FaPen } from "react-icons/fa";
+import { prisma } from "@/lib/db";
 
-export default function Home() {
+// Next.js에게 페이지 렌더링 시 무조건 최신 DB를 조회하도록 지시
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  // 백엔드(DB)에서 최신순으로 글 10개와 작성자 정보(author)를 전부 가져옴
+  const posts = await prisma.post.findMany({
+    orderBy: { createdAt: "desc" },
+    include: { author: true },
+    take: 10
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="p-4 sm:p-6 pb-24 relative min-h-full">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-extrabold text-foreground">🔥 최신 인기 정보</h1>
+        <select className="bg-white border-2 border-gray-200 text-foreground px-4 py-2 rounded-xl text-lg font-bold shadow-sm outline-none focus:border-primary">
+          <option>최신순</option>
+          <option>인기순</option>
+        </select>
+      </div>
+
+      <div className="flex flex-col gap-4 relative z-0">
+        {posts.length === 0 ? (
+          <div className="text-center py-20 bg-white rounded-2xl shadow-sm border-2 border-dashed border-gray-200">
+            <span className="text-6xl mb-4 block">📝</span>
+            <p className="text-2xl font-bold text-gray-600">아직 등록된 정보가 없습니다.</p>
+            <p className="text-lg text-gray-400 mt-2">우측 하단의 빨간 펜을 눌러 첫 글을 남겨보세요!</p>
+          </div>
+        ) : (
+          posts.map((post: any) => (
+            <PostCard 
+
+              key={post.id} 
+              id={post.id}
+              title={post.title}
+              category={post.category}
+              author={post.author?.name || "익명"}
+              date={
+                new Date(post.createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric'})
+              }
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+          ))
+        )}
+      </div>
+
+      {/* 글쓰기 플로팅 버튼 (우측 하단 고정) */}
+      <div className="fixed bottom-6 w-full max-w-screen-md mx-auto pointer-events-none flex justify-end px-4 right-0 left-0 z-50">
+        <Link 
+          href="/write" 
+          className="pointer-events-auto bg-primary text-white w-[72px] h-[72px] rounded-full flex items-center justify-center shadow-xl hover:bg-primary-dark transition-all transform hover:scale-110"
+          aria-label="안내글 작성하기"
+        >
+          <FaPen size={28} />
+        </Link>
+      </div>
     </div>
   );
 }
